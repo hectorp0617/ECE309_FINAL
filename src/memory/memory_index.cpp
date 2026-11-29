@@ -3,8 +3,7 @@
 #include "memory/memory_index.h"
 
 MemoryIndex::~MemoryIndex() {
-    // TODO: free every node (post-order: both children before the node).
-    (void)root_;
+    clear();
 }
 
 bool MemoryIndex::insert(MemoryRecord rec) {
@@ -71,7 +70,15 @@ void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&
 }
 
 void MemoryIndex::clear() {
-    // TODO
-    // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
-    // the destructor frees them a second time.
+    std::function<void(Node*)> destroy = [&](Node* n) {
+        if (n) {
+            destroy(n->left);
+            destroy(n->right);
+            delete n;
+        }
+    };
+
+    destroy(root_);
+    root_ = nullptr;
+    count_ = 0;
 }
