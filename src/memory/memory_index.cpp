@@ -8,19 +8,42 @@ MemoryIndex::~MemoryIndex() {
 }
 
 bool MemoryIndex::insert(MemoryRecord rec) {
-    // TODO: walk down from root_ (smaller ids left, larger right). Equal id:
-    // return false and change nothing. Otherwise attach a new Node where the
-    // walk fell off the tree, ++count_, return true.
-    // Clue: memory ids arrive as 1, 2, 3, ..., so the tree is one long right
-    // spine. A loop handles 5,000 nodes easily; so does recursion.
-    (void)rec;
-    return false;
+    Node** current = &root_;    // pointer to the pointer to the current node
+
+    // walk down the tree to find the correct insertion point
+    while (*current != nullptr) {
+        if (rec.id == (*current)->rec.id) {
+            return false; // duplicate id, do not insert
+        } else if (rec.id < (*current)->rec.id) {
+            current = &((*current)->left);
+        } else {
+            current = &((*current)->right);
+        }
+    }
+
+    // insert the new node
+    *current = new Node{rec, nullptr, nullptr};
+    ++count_;
+    return true;
 }
 
 const MemoryRecord* MemoryIndex::find(std::uint64_t id) const {
-    // TODO
-    (void)id;
-    return nullptr;
+    const Node* current = root_;
+
+
+    // TODO: walk down from root_ (smaller ids left, larger right). Return the
+    // record pointer if found, nullptr if not. The pointer is valid until        // the next insert/remove/clear.
+    while (current != nullptr) {
+        if (id == current->rec.id) {
+            return &(current->rec);
+        } else if (id < current->rec.id) {
+            current = current->left;
+        } else {
+            current = current->right;
+        }
+    }
+
+        return nullptr; // Not found
 }
 
 bool MemoryIndex::remove(std::uint64_t id) {
