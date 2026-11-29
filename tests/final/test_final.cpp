@@ -257,3 +257,27 @@ TEST(bst_clear) {
     CHECK_EQ(t.size(), std::size_t{1});
     CHECK(t.find(50) != nullptr);
 }
+
+TEST(bst_height_known_shape) {
+    MemoryIndex t;
+    CHECK_EQ(t.height(), std::size_t{0});
+
+    REQUIRE(t.insert(MemoryRecord{50, "root"}));
+    CHECK_EQ(t.height(), std::size_t{1});
+
+    for (std::uint64_t id : {30, 70, 60, 80}) {
+        REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    }
+    CHECK_EQ(t.height(), std::size_t{3});
+}
+
+TEST(bst_rejects_duplicate_id) {
+    MemoryIndex t;
+    REQUIRE(t.insert(MemoryRecord{5, "original"}));
+    CHECK(!t.insert(MemoryRecord{5, "replacement"}));
+    CHECK_EQ(t.size(), std::size_t{1});
+
+    const MemoryRecord* found = t.find(5);
+    REQUIRE(found != nullptr);
+    CHECK_EQ(found->text, std::string{"original"});
+}

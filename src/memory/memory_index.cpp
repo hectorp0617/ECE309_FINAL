@@ -2,6 +2,8 @@
 
 #include "memory/memory_index.h"
 
+#include <algorithm>
+
 MemoryIndex::~MemoryIndex() {
     clear();
 }
@@ -60,8 +62,17 @@ bool MemoryIndex::remove(std::uint64_t id) {
 std::size_t MemoryIndex::size() const noexcept { return count_; }
 
 std::size_t MemoryIndex::height() const {
-    // TODO: empty tree = 0, one node = 1, otherwise 1 + the taller child.
-    return 0;
+    std::function<std::size_t(const Node*)> height_of =
+        [&](const Node* n) -> std::size_t {
+            if (n == nullptr) {
+                return 0;
+            }
+            std::size_t left_height = height_of(n->left);
+            std::size_t right_height = height_of(n->right);
+            return 1 + std::max(left_height, right_height);
+        };
+
+    return height_of(root_);
 }
 
 void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&)>& fn) const {
