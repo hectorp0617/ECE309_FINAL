@@ -242,3 +242,18 @@ TEST(lru_erase_node) {
     CHECK(!c.erase("b"));
     CHECK_EQ(c.stats().evictions, std::size_t{0});
 }
+
+TEST(bst_clear) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 60, 80}) {
+        REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    }
+
+    t.clear();
+    CHECK_EQ(t.size(), std::size_t{0});
+    CHECK(t.find(50) == nullptr);
+
+    REQUIRE(t.insert(MemoryRecord{50, "m50"}));
+    CHECK_EQ(t.size(), std::size_t{1});
+    CHECK(t.find(50) != nullptr);
+}
