@@ -73,7 +73,7 @@ public:
     //   (counting one eviction), then inserts the new entry as most recently
     //   used. With capacity 0, does nothing.
     void put(const Key& key, Value value) {
-
+        
         if (capacity_ == 0) {
             return; // Do nothing if capacity is 0
         }
@@ -115,9 +115,13 @@ public:
         auto it = map_.find(key);
         return it != map_.end();
     }
+        (void)key;
+        return false;
+    }
 
     // Removes the key if present (not an eviction). Returns whether it was.
     bool erase(const Key& key) {
+
         auto it = map_.find(key);
         if (it != map_.end()) {
             Node* node_to_remove = it->second;
@@ -126,6 +130,7 @@ public:
             delete node_to_remove;
             return true;
         }
+        (void)key;
         return false;
     }
 
