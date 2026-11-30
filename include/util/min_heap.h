@@ -107,6 +107,8 @@ private:
         }
     }
 
+    
+
     void sift_down(std::size_t i) {
         std::size_t n = data_.size();
         while (true) {
