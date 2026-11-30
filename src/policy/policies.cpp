@@ -26,24 +26,37 @@ ArgumentPatternPolicy::ArgumentPatternPolicy(std::vector<std::string> patterns)
     : patterns_(std::move(patterns)) {}
 
 Decision ArgumentPatternPolicy::evaluate(const CommandRequest& req) {
-    // TODO: search req.command_line() for each pattern.
-    // Clue: std::string::find returns std::string::npos when it finds
-    // nothing, NOT 0 or false. "if (line.find(p))" is true for almost
-    // everything. Compare with npos.
-    // Clue: skip empty patterns: every string "contains" the empty string.
-    (void)req;
-    return Decision::deny("not implemented", name());
+
+    const std::string& command_line = req.command_line();
+
+    //check if any of the patterns are found in the command line, If so, return a deny decision with the reason. Otherwise, return an allow decisio
+    for (const std::string& pattern : patterns_) {
+        if (pattern.empty()) {
+            continue; // skip empty patterns
+        }
+        if (command_line.find(pattern) != std::string::npos) {
+            return Decision::deny("'" + pattern + "' found in command line", name());
+        }
+    }
+    return Decision::allow("no patterns found in command line", name());
 }
 
-ConfirmPolicy::ConfirmPolicy(const std::vector<std::string>& programs) {
-    // TODO
-    (void)programs;
-}
+
+ConfirmPolicy::ConfirmPolicy(const std::vector<std::string>& programs)
+    : programs_(programs.begin(), programs.end()) {}
+
+
+
+
 
 Decision ConfirmPolicy::evaluate(const CommandRequest& req) {
     // TODO: Decision::ask(...) for listed programs, Decision::allow(...) otherwise.
-    (void)req;
-    return Decision::deny("not implemented", name());
+
+    if (programs_.count(req.program) > 0) {
+        return Decision::ask("'" + req.program + "' requires confirmation", name());
+    } else {
+        return Decision::allow("'" + req.program + "' does not require confirmation", name());
+    }
 }
 
 RateLimitPolicy::RateLimitPolicy(std::size_t max_commands, double window_seconds, const Clock& clock)
