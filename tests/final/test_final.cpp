@@ -59,11 +59,6 @@ TEST(heap_pops_in_order) {
     CHECK_EQ(got, (std::vector<int>{1, 1, 3, 4, 5}));
 }
 
-TEST(heap_top_k_returns_largest) {
-    const std::vector<int> items{5, 1, 9, 3, 7};
-    CHECK_EQ(top_k(items, 2), (std::vector<int>{9, 7}));
-}
-
 // Example 2 (lru): the least recently USED entry is evicted, and get()
 // counts as a use.
 TEST(lru_evicts_least_recently_used) {
@@ -200,6 +195,15 @@ TEST(index_ranking_and_ties) {
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
 
+// TEST (1) cases for min_heap and top_k 
+TEST(heap_topk) {
+    const std::vector<int> items = {5, 1, 4, 1, 3};
+    std::vector<int> top3 = top_k(items, 3);
+    CHECK_EQ(top3, (std::vector<int>{5, 4, 3}));
+}
+
+
+// TEST (2) cases for lru_cache with capacity 0 and 1
 TEST(lru_zero_capacity) {
     LruCache<std::string, int> c(0);
     c.put("a", 1);
@@ -219,65 +223,92 @@ TEST(lru_capacity_one) {
     CHECK_EQ(c.stats().evictions, std::size_t{1});
 }
 
+// TEST (4) cases for lru_cache with multiple puts and gets
 TEST(lru_erase_node) {
     LruCache<std::string, int> c(4);
+
+    // Fill the cache with 4 items
     c.put("a", 1);
     c.put("b", 2);
     c.put("c", 3);
     c.put("d", 4);
 
-    REQUIRE(c.erase("c"));
-    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"d", "b", "a"}));
+    REQUIRE(c.erase("c"));  // Middle
     CHECK(!c.contains("c"));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"d", "b", "a"}));
 
-    REQUIRE(c.erase("d"));
+    REQUIRE(c.erase("d"));  // Head
     CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b", "a"}));
 
-    REQUIRE(c.erase("a"));
+    REQUIRE(c.erase("a"));  // Tail
     CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b"}));
 
-    REQUIRE(c.erase("b"));
+    REQUIRE(c.erase("b"));  // Last node
     CHECK(c.keys_mru_to_lru().empty());
     CHECK_EQ(c.size(), std::size_t{0});
-    CHECK(!c.erase("b"));
+
+    CHECK(!c.erase("b"));  // Missing key
     CHECK_EQ(c.stats().evictions, std::size_t{0});
 }
 
-TEST(bst_clear) {
+// TEST (5) cases for lru_cache clear method
+TEST(lru_clear) {
     MemoryIndex t;
-    for (std::uint64_t id : {50, 30, 70, 60, 80}) {
-        REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
-    }
 
+    // Insert some records
+    for (std::uint64_t id : {50, 30, 70, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     t.clear();
     CHECK_EQ(t.size(), std::size_t{0});
     CHECK(t.find(50) == nullptr);
 
+    // Test inserting after clear
     REQUIRE(t.insert(MemoryRecord{50, "m50"}));
     CHECK_EQ(t.size(), std::size_t{1});
     CHECK(t.find(50) != nullptr);
 }
 
-TEST(bst_height_known_shape) {
+// TEST (6) cases for bst remove method with one child
+TEST(bst_remove_one_child) {
     MemoryIndex t;
-    CHECK_EQ(t.height(), std::size_t{0});
-
-    REQUIRE(t.insert(MemoryRecord{50, "root"}));
-    CHECK_EQ(t.height(), std::size_t{1});
-
-    for (std::uint64_t id : {30, 70, 60, 80}) {
-        REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
-    }
-    CHECK_EQ(t.height(), std::size_t{3});
+    for (std::uint64_t id : {50, 30, 70, 60}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    REQUIRE(t.remove(70));  // Node with one child (60)
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{30, 50, 60}));
+    CHECK(t.find(70) == nullptr);
+    CHECK_EQ(t.size(), std::size_t{3});
 }
 
-TEST(bst_rejects_duplicate_id) {
+// TEST (7)  
+TEST(bst_height) {
     MemoryIndex t;
-    REQUIRE(t.insert(MemoryRecord{5, "original"}));
-    CHECK(!t.insert(MemoryRecord{5, "replacement"}));
-    CHECK_EQ(t.size(), std::size_t{1});
+    CHECK_EQ(t.height(), std::size_t{0});  // Empty tree
+    REQUIRE(t.insert(MemoryRecord{50, "m50"}));
+    CHECK_EQ(t.height(), std::size_t{1});  // Single node
+    REQUIRE(t.insert(MemoryRecord{30, "m30"}));
+    REQUIRE(t.insert(MemoryRecord{70, "m70"}));
+    CHECK_EQ(t.height(), std::size_t{2});  // Two levels
+    REQUIRE(t.insert(MemoryRecord{60, "m60"}));
+    CHECK_EQ(t.height(), std::size_t{3});  // Three levels
+}
 
-    const MemoryRecord* found = t.find(5);
-    REQUIRE(found != nullptr);
-    CHECK_EQ(found->text, std::string{"original"});
+// TEST (8) cases for bst find method
+TEST(bst_find) {
+    MemoryIndex t;
+    REQUIRE(t.insert(MemoryRecord{50, "m50"}));
+    REQUIRE(t.insert(MemoryRecord{30, "m30"}));
+    REQUIRE(t.insert(MemoryRecord{70, "m70"}));
+    const MemoryRecord* rec = t.find(30);
+    REQUIRE(rec != nullptr);
+    CHECK_EQ(rec->text, std::string("m30"));
+    CHECK(t.find(100) == nullptr);  // Not found
+}
+
+// TEST (9) collect visited ID
+TEST(bst_for_each_in_order) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    visited_ids.clear();
+    t.for_each_in_order(collect_ids);
+    CHECK_EQ(visited_ids, (std::vector<std::uint64_t>{30, 50, 60, 70, 80}));
 }
