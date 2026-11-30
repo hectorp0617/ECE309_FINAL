@@ -41,8 +41,8 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     for (std::size_t i = 0; i < items.size(); ++i) {
 
         // If the item is not pinned and is before the start_index, push it onto the heap
-        if (!items[i].pinned && i < start_index) {
-            heap.push({static_cast<int>(items[i].role), i});
+        if (!items[i].pinned && items[i].role != Role::System && i < start_index) {
+            heap.push({drop_rank(items[i].role), i});
         }
     }
 
@@ -64,9 +64,5 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     plan.total_tokens = total_tokens;
     plan.over_budget = (total_tokens > budget);
 
-
-    (void)items;
-    (void)budget;
-    (void)keep_recent;
-    return {};
+    return plan;
 }
