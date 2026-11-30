@@ -48,15 +48,68 @@ const MemoryRecord* MemoryIndex::find(std::uint64_t id) const {
 }
 
 bool MemoryIndex::remove(std::uint64_t id) {
-    // TODO: leaf, one child, two children (use the in-order successor or
-    // predecessor). Spec Appendix C draws all three.
-    // Clue: the successor (leftmost node of the right subtree) has no left
-    // child but MAY have a right child: that child takes its place.
-    // Clue: --count_ exactly once per successful remove. Counting inside
-    // the helper AND here double-counts the two-children case.
-    // Clue: when the removed node is the root, root_ itself must change.
-    (void)id;
-    return false;
+    Node** current = &root_; // pointer to the pointer to the current node
+
+    // walk down the tree to find the node to remove
+    while (*current != nullptr) {
+        if (id == (*current)->rec.id) {
+            break;
+        } else if (id < (*current)->rec.id) {
+            current = &((*current)->left);
+        } else {
+            current = &((*current)->right);
+        }
+    }
+
+    if (*current == nullptr) {
+        return false; // id not found
+    }
+
+    // found the node to remove
+    Node* node_to_remove = *current;
+
+    // case 1: node has no children
+    if (node_to_remove->left == nullptr && node_to_remove->right == nullptr) {
+        if (parent) {
+            *parent = nullptr;
+        } else {
+            root_ = nullptr;
+        }
+        delete node_to_remove;
+        --count_;
+        return true;
+    }
+
+    // case 2: node has one child
+    if (node_to_remove->left == nullptr || node_to_remove->right == nullptr) {
+        Node* child = node_to_remove->left ? node_to_remove->left : node_to_remove->right;
+        if (parent) {
+            *parent = child;
+        } else {
+            root_ = child;
+        }
+        delete node_to_remove;
+        --count_;
+        return true;
+    }
+
+    // case 3: node has two children
+    // find the in-order successor (leftmost node of the right subtree)
+    Node** successor_parent = &node_to_remove->right;
+    Node* successor = *successor_parent;
+    while (successor->left != nullptr) {
+        successor_parent = &successor->left;
+        successor = *successor_parent;
+    }
+
+    // replace the data of the node to remove with the data of the successor
+    node_to_remove->rec = successor->rec;
+
+    // remove the successor
+    *successor_parent = successor->right;
+    delete successor;
+    --count_;
+    return true;
 }
 
 std::size_t MemoryIndex::size() const noexcept { return count_; }
