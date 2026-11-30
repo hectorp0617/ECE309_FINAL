@@ -70,8 +70,8 @@ bool MemoryIndex::remove(std::uint64_t id) {
 
     // case 1: node has no children
     if (node_to_remove->left == nullptr && node_to_remove->right == nullptr) {
-        if (parent) {
-            *parent = nullptr;
+        if (*current == node_to_remove) {
+            *current = nullptr;
         } else {
             root_ = nullptr;
         }
@@ -83,8 +83,8 @@ bool MemoryIndex::remove(std::uint64_t id) {
     // case 2: node has one child
     if (node_to_remove->left == nullptr || node_to_remove->right == nullptr) {
         Node* child = node_to_remove->left ? node_to_remove->left : node_to_remove->right;
-        if (parent) {
-            *parent = child;
+        if (*current == node_to_remove) {
+            *current = child;
         } else {
             root_ = child;
         }
