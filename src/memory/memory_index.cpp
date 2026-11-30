@@ -23,7 +23,7 @@ bool MemoryIndex::insert(MemoryRecord rec) {
     }
 
     // insert the new node
-    *current = new Node(rec);
+    *current = new Node{rec, nullptr, nullptr};
     ++count_;
     return true;
 }

@@ -116,7 +116,7 @@ public:
         return it != map_.end();
     }
    
-}
+
 
     // Removes the key if present (not an eviction). Returns whether it was.
     bool erase(const Key& key) {

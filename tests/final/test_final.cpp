@@ -308,7 +308,11 @@ TEST(bst_find) {
 TEST(bst_for_each_in_order) {
     MemoryIndex t;
     for (std::uint64_t id : {50, 30, 70, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
-    visited_ids.clear();
-    t.for_each_in_order(collect_ids);
+    std::vector<std::uint64_t> visited_ids;
+
+    // Use for_each_in_order to collect IDs in ascending order
+    t.for_each_in_order([&visited_ids](const MemoryRecord& record) {
+        visited_ids.push_back(record.id);
+    });
     CHECK_EQ(visited_ids, (std::vector<std::uint64_t>{30, 50, 60, 70, 80}));
 }
