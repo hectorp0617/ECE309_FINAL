@@ -2,9 +2,9 @@
 
 #include "memory/memory_index.h"
 
-#include <algorithm>
-
 MemoryIndex::~MemoryIndex() {
+
+    // destruct all nodes in the tree to free memory
     clear();
 }
 
@@ -23,7 +23,7 @@ bool MemoryIndex::insert(MemoryRecord rec) {
     }
 
     // insert the new node
-    *current = new Node{rec, nullptr, nullptr};
+    *current = new Node(rec);
     ++count_;
     return true;
 }
@@ -62,25 +62,39 @@ bool MemoryIndex::remove(std::uint64_t id) {
 std::size_t MemoryIndex::size() const noexcept { return count_; }
 
 std::size_t MemoryIndex::height() const {
-    std::function<std::size_t(const Node*)> height_of =
-        [&](const Node* n) -> std::size_t {
-            if (n == nullptr) {
-                return 0;
-            }
-            std::size_t left_height = height_of(n->left);
-            std::size_t right_height = height_of(n->right);
-            return 1 + std::max(left_height, right_height);
-        };
+    // TODO: empty tree = 0, one node = 1, otherwise 1 + the taller child.
+
+    // Use a recursive lambda to compute the height of a subtree.
+    std::function<std::size_t(const Node*)> height_of = [&](const Node* n) -> std::size_t {
+        // Base case: if the node is null, the height is 0
+        if (n == nullptr) {
+            return 0;
+        }
+        std::size_t left_height = height_of(n->left);
+        std::size_t right_height = height_of(n->right);
+        return 1 + std::max(left_height, right_height);
+    };
 
     return height_of(root_);
 }
 
 void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&)>& fn) const {
-    // TODO: left subtree, then fn(node->rec), then right subtree.
-    (void)fn;
+
+
+    // use a recursive lambda to perform in-order traversal of the tree
+    const std::function<void(const Node*)> in_order = [&](const Node* n) {
+        if (n != nullptr) {
+            in_order(n->left); // visit left subtree
+            fn(n->rec); // visit current node
+            in_order(n->right); // visit right subtree
+        }
+    };
+    in_order(root_);
 }
 
 void MemoryIndex::clear() {
+
+    // Delete every node, reset root_ and count_ to 0  
     std::function<void(Node*)> destroy = [&](Node* n) {
         if (n) {
             destroy(n->left);
@@ -92,4 +106,5 @@ void MemoryIndex::clear() {
     destroy(root_);
     root_ = nullptr;
     count_ = 0;
+
 }
