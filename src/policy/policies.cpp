@@ -59,6 +59,10 @@ Decision ConfirmPolicy::evaluate(const CommandRequest& req) {
     }
 }
 
+
+
+
+
 RateLimitPolicy::RateLimitPolicy(std::size_t max_commands, double window_seconds, const Clock& clock)
     : max_(max_commands), window_(window_seconds), clock_(clock) {}
 
@@ -66,18 +70,31 @@ Decision RateLimitPolicy::evaluate(const CommandRequest& req) {
     // TODO: drop timestamps that left the window, then decide.
     // Clues, in order:
     //  1. now = clock_.now_seconds().
+
+    (void)req;  // silence unused warning until you implement
+    double now = clock_.now_seconds();
+
     //  2. While the queue is NOT empty and its front timestamp has left the
     //     window, pop it. A timestamp s is still INSIDE when now - s < window_,
     //     so it has left when now - s >= window_ (exactly window_ seconds old
     //     counts as gone). Calling front() on an empty queue is undefined
     //     behavior (UBSan says "misaligned address"): check empty() first.
+
+    while (!times_.empty() && (now - times_.front() >= window_)) {
+        times_.pop();
+    }
+
     //  3. If the queue already holds max_ timestamps: Deny, and do NOT push.
+
+    if (times_.size() >= max_) {
+        return Decision::deny("rate limit exceeded", name());
+    }
+
     //  4. Otherwise push(now) and Allow. Only allowed requests are recorded.
-    (void)req;
-    (void)max_;
-    (void)window_;
-    (void)clock_;
-    return Decision::deny("not implemented", name());
+
+    times_.push(now);
+
+    return Decision::allow("within rate limit", name());
 }
 
 std::size_t RateLimitPolicy::tracked() const noexcept { return times_.size(); }
