@@ -4,22 +4,22 @@
 
 #include <utility>
 
-AllowlistPolicy::AllowlistPolicy(const std::vector<std::string>& programs) {
-    // TODO: copy the names into programs_ (an std::unordered_set).
-    // Clue: sets use insert(x), not push_back(x). One-liner: in the member
-    // initializer list,  programs_(programs.begin(), programs.end()).
-    (void)programs;
+AllowlistPolicy::AllowlistPolicy(const std::vector<std::string>& programs)
+    : programs_(programs.begin(), programs.end()) {
+
+
 }
 
+
 Decision AllowlistPolicy::evaluate(const CommandRequest& req) {
-    // TODO
-    // Clue: test membership with  programs_.count(x) > 0  or
-    // programs_.find(x) != programs_.end().  (contains() is C++20; this
-    // project is C++17.)  Build results with Decision::allow(reason, name())
-    // and Decision::deny(reason, name()). Any non-empty reason is fine;
-    // naming the program ("'rm' is not on the allowlist") helps the user.
-    (void)req;
-    return Decision::deny("not implemented", name());
+
+    //if req.program is in programs_, return Decision::allow(...), else Decision::deny(...)
+    const std::string& program = req.program;
+    if (programs_.count(program) > 0) {
+        return Decision::allow("'" + program + "' is on the allowlist", name());
+    } else {
+        return Decision::deny("'" + program + "' is not on the allowlist", name());
+    }
 }
 
 ArgumentPatternPolicy::ArgumentPatternPolicy(std::vector<std::string> patterns)
