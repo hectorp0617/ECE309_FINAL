@@ -4,8 +4,12 @@
 
 bool DepGraph::add_node(const std::string& name) {
     // TODO
-    (void)name;
-    return false;
+
+    const auto& [it, inserted] = requires_.emplace(name, std::vector<std::string>{});   // Try to insert a new node with an empty requirements list
+    if (inserted) {
+        required_by_.emplace(name, std::vector<std::string>{});  // Also add an entry in required_by_ for the new node
+    }
+    return inserted;  // Return true if the node was added, false if it already existed
 }
 
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
