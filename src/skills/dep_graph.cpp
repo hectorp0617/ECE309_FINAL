@@ -60,9 +60,6 @@ const std::vector<std::string>& DepGraph::requirements(const std::string& name) 
 
 bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
                           std::string* error) const {
-    // TODO: DFS with three colors (white / gray = on the current path /
-    // black = finished). Spec §6.2 gives the exact error strings, and
-    // Appendix D traces the diamond.
     // Clues:
     //  * Keep a vector<string> path of the gray nodes: push_back when a node
     //    turns gray, pop_back when it turns black. When an edge reaches a
