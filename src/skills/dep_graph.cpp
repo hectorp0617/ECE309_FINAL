@@ -34,7 +34,6 @@ bool DepGraph::add_edge(const std::string& from, const std::string& to) {
 }
 
 bool DepGraph::has_node(const std::string& name) const {
-    // TODO
 
     const auto& it = requires_.find(name);
     return it != requires_.end();
@@ -46,9 +45,13 @@ std::size_t DepGraph::node_count() const noexcept {
 }
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
-    // TODO: return the stored list; for an unknown name return a reference
-    // to an empty vector that outlives the call (e.g. a function-local
-    // static const).
+
+    // Look up the node in the requires_ map and return its requirements if found. Otherwise, return an empty vector
+    const std::unordered_map<std::string, std::vector<std::string>>::const_iterator it = requires_.find(name);
+    if (it != requires_.end()) {
+        return it->second; // Return the requirements vector for the found node
+    }
+
     (void)name;
     static const std::vector<std::string> kNone;
     return kNone;
@@ -70,10 +73,72 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //  * Order of checks for each edge: missing node, then gray (cycle),
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
-    *error = "not implemented";
-    return false;
+
+    // Check if the root node exists in the graph
+    if (!has_node(root)) {
+        *error = "unknown: " + root;
+        return false;
+    }
+
+    // Initialize all nodes to WHITE (unvisited) before starting DFS
+    enum class Color { WHITE, GRAY, BLACK };
+    std::unordered_map<std::string, Color> colors;
+
+    for (const auto& kv : requires_) {
+        colors[kv.first] = Color::WHITE;
+    }
+
+    std::vector<std::string> path; // Track the current DFS path (gray nodes)
+    std::function<bool(const std::string&)> dfs = [&](const std::string& node) {
+
+        if (colors[node] == Color::GRAY) {
+
+
+            // Found a cycle
+            auto it = std::find(path.begin(), path.end(), node);
+            if (it != path.end()) {
+                *error = "cycle: ";
+                for (; it != path.end(); ++it) {
+                    if (it != path.begin()) *error += " -> ";
+                    *error += *it;
+                }
+                *error += " -> " + node;
+            }
+            return false;
+        }
+
+        if (colors[node] == Color::BLACK) {
+            return true; // Already processed
+        }
+        colors[node] = Color::GRAY;
+        path.push_back(node);
+
+
+        // Visit all requirements (edges) of the current node
+        for (const auto& req : requirements(node)) {
+            if (!has_node(req)) {
+                *error = "unknown: " + req;
+                return false;
+            }
+            if (!dfs(req)) {
+                return false;
+            }
+        }
+
+        // Finished visiting all requirements, mark the node as fully processed
+        colors[node] = Color::BLACK;
+        path.pop_back();
+        out->push_back(node);
+        return true;
+    };
+
+
+    // Start DFS from the root node
+    if (!dfs(root)) {
+        return false;
+    }
+
+    return true; // Successfully processed the root and its dependencies
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {
