@@ -1,9 +1,10 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
 
 #include "skills/dep_graph.h"
+#include <algorithm>        // for std::find
 
 bool DepGraph::add_node(const std::string& name) {
-    // TODO
+
 
     const auto& [it, inserted] = requires_.emplace(name, std::vector<std::string>{});   // Try to insert a new node with an empty requirements list
     if (inserted) {
@@ -12,11 +13,24 @@ bool DepGraph::add_node(const std::string& name) {
     return inserted;  // Return true if the node was added, false if it already existed
 }
 
+
+
+
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
-    // TODO
-    (void)from;
-    (void)to;
-    return false;
+
+    auto it = requires_.find(from);
+    if (it == requires_.end()) {
+        return false; // 'from' is not a node
+    }
+
+    auto& requirements = it->second;
+    if (std::find(requirements.begin(), requirements.end(), to) != requirements.end()) {
+        return false; // Edge already exists
+    }
+
+    requirements.push_back(to);
+    required_by_[to].push_back(from);
+    return true;
 }
 
 bool DepGraph::has_node(const std::string& name) const {
