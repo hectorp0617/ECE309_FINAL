@@ -252,7 +252,7 @@ TEST(lru_erase_node) {
 }
 
 // TEST (5) cases for lru_cache clear method
-TEST(lru_clear) {
+TEST(bst_clear) {
     MemoryIndex t;
 
     // Insert some records
@@ -316,3 +316,26 @@ TEST(bst_for_each_in_order) {
     });
     CHECK_EQ(visited_ids, (std::vector<std::uint64_t>{30, 50, 60, 70, 80}));
 }
+
+//TEST (10) dependents 
+TEST(graph_dependents) {
+    DepGraph g;
+
+    // Setup a dependency graph with nodes a, b, c, z and edges a->b, z->c, b->c
+    REQUIRE(g.add_node("a"));
+    REQUIRE(g.add_node("b"));
+    REQUIRE(g.add_node("c"));
+    REQUIRE(g.add_node("z"));
+
+    // Add edges to the dependency graph
+    REQUIRE(g.add_edge("a", "b"));
+    REQUIRE(g.add_edge("z", "c"));
+    REQUIRE(g.add_edge("b", "c"));
+
+
+    // Test dependents of nodes "b", "c", and "a"
+    CHECK_EQ(g.dependents("b"), (std::vector<std::string>{"a"}));
+    CHECK_EQ(g.dependents("c"), (std::vector<std::string>{"b", "z", "a"}));
+    CHECK(g.dependents("a").empty());
+}
+
