@@ -3,6 +3,7 @@
 #include "skills/dep_graph.h"
 #include <algorithm>        // for std::find
 #include <functional>       // for std::function
+#include <unordered_set>    // for std::unordered_set
 
 bool DepGraph::add_node(const std::string& name) {
 
@@ -156,6 +157,44 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     //    name alone loses the nearest-first order.
     //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
     //    process one level (a vector) at a time.
-    (void)name;
-    return {};
+
+    std::unordered_set<std::string> seen;
+    std::vector<std::pair<std::string, int>> queue; // (node, distance)
+    seen.insert(name);
+    queue.emplace_back(name, 0);
+    std::vector<std::string> result;
+
+    
+    // Perform BFS over the reversed edges to find all dependents of name
+    while (!queue.empty()) {
+        std::vector<std::pair<std::string, int>> next_level;
+        for (const auto& [node, dist] : queue) {
+
+            // Check all nodes that require the current node and add them to the next level if not seen
+            for (const auto& kv : requires_) {
+                const auto& parent = kv.first;
+                const auto& reqs = kv.second;
+
+                // If the current node is required by the parent and the parent hasnt been seen yet, add it to the next level
+                if (std::find(reqs.begin(), reqs.end(), node) != reqs.end() && seen.insert(parent).second) {
+                    next_level.emplace_back(parent, dist + 1);
+                }
+            }
+        }
+
+
+        // Append the nodes of the next level to the result in sorted order
+        std::sort(next_level.begin(), next_level.end(), [](const auto& a, const auto& b) {
+            if (a.second != b.second) return a.second < b.second;
+            return a.first < b.first;
+        });
+
+        // Add the nodes of the next level to the result in sorted order
+        for (const auto& [node, dist] : next_level) {
+            result.push_back(node);
+        }
+        queue = std::move(next_level);
+    }
+
+    return result;
 }
