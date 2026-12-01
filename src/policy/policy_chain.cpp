@@ -19,7 +19,6 @@ bool PolicyChain::add(std::unique_ptr<Policy> child) {
 std::size_t PolicyChain::size() const noexcept { return children_.size(); }
 
 Decision PolicyChain::evaluate(const CommandRequest& req) {
-    // TODO
     // Clues:
     //  * Handle the empty chain before the loop (Deny, policy "chain").
     //  * Loop with  for (const auto& child : children_)  (the & matters:
