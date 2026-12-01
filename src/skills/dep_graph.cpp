@@ -35,13 +35,14 @@ bool DepGraph::add_edge(const std::string& from, const std::string& to) {
 
 bool DepGraph::has_node(const std::string& name) const {
     // TODO
-    (void)name;
-    return false;
+
+    const auto& it = requires_.find(name);
+    return it != requires_.end();
 }
 
+
 std::size_t DepGraph::node_count() const noexcept {
-    // TODO
-    return 0;
+    return requires_.size();
 }
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
