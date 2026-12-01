@@ -2,6 +2,7 @@
 
 #include "skills/dep_graph.h"
 #include <algorithm>        // for std::find
+#include <functional>       // for std::function
 
 bool DepGraph::add_node(const std::string& name) {
 
@@ -98,11 +99,16 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
             auto it = std::find(path.begin(), path.end(), node);
             if (it != path.end()) {
                 *error = "cycle: ";
+
+                // Append the cycle path from the first occurrence of the node to the end of the path
                 for (; it != path.end(); ++it) {
-                    if (it != path.begin()) *error += " -> ";
                     *error += *it;
+                    *error += " -> ";
                 }
-                *error += " -> " + node;
+                *error += node;
+
+
+
             }
             return false;
         }
@@ -117,7 +123,7 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
         // Visit all requirements (edges) of the current node
         for (const auto& req : requirements(node)) {
             if (!has_node(req)) {
-                *error = "unknown: " + req;
+                *error = "missing: " + req + " (required by " + node + ")";     // Report missing dependency and which node requires it
                 return false;
             }
             if (!dfs(req)) {
@@ -132,6 +138,8 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
         return true;
     };
 
+
+    out->clear(); // Clear the output vector before starting DFS
 
     // Start DFS from the root node
     if (!dfs(root)) {
