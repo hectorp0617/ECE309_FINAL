@@ -339,3 +339,29 @@ TEST(graph_dependents) {
     CHECK(g.dependents("a").empty());
 }
 
+
+//TEST (11) search in SkillIndex
+TEST(index_search) {
+    SkillIndex index;
+
+    // Add documents with fruit keywords
+    index.add(1, "apple orange banana");
+    index.add(2, "orange banana");
+    index.add(3, "apple banana");
+
+    // Search for "apple" should return documents 1 and 3
+    auto result = index.search("apple", 10);
+    CHECK_EQ(result, (std::vector<std::size_t>{1, 3}));
+
+    // Search for "orange" should return documents 1 and 2
+    result = index.search("orange", 10);
+    CHECK_EQ(result, (std::vector<std::size_t>{1, 2}));
+
+    // Search for "banana" should return documents 1, 2, and 3
+    result = index.search("banana", 10);
+    CHECK_EQ(result, (std::vector<std::size_t>{1, 2, 3}));
+
+    // Search for "grape" should return an empty vector
+    result = index.search("grape", 10);
+    CHECK(result.empty());
+}
