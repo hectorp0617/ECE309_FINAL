@@ -365,3 +365,25 @@ TEST(index_search) {
     result = index.search("grape", 10);
     CHECK(result.empty());
 }
+
+//TEST (12!!!!!!!!!!!!) word count in SkillIndex
+TEST(index_word_count) {
+    SkillIndex index;
+
+    // Initially, the index should have zero unique words
+    CHECK_EQ(index.word_count(), 0);
+
+    // Add documents with fruit keywords
+    index.add(1, "apple apple orange banana");
+    index.add(2, "orange banana");
+    index.add(3, "apple banana");
+
+    // The index should now have 3 unique words: apple, orange, banana
+    CHECK_EQ(index.word_count(), 3);
+
+
+    // Check the postings list for the word "apple"
+    const auto* apple = index.postings("apple");
+    REQUIRE(apple != nullptr);
+    CHECK_EQ(*apple, (std::vector<std::size_t>{1, 3}));
+}
