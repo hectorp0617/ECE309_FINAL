@@ -24,6 +24,13 @@
 // write_skill, FixedPolicy, ScriptedConfirmer, LinesInput, StringOutput,
 // parse_ok, args1. ManualClock is in policy/policy.h.
 
+
+
+//TO DOO
+// double check all tests meet the spec requirements
+// provide additional tests
+
+
 #include "../mini_test.h"
 #include "../test_helpers.h"
 
@@ -200,6 +207,11 @@ TEST(heap_topk) {
     const std::vector<int> items = {5, 1, 4, 1, 3};
     std::vector<int> top3 = top_k(items, 3);
     CHECK_EQ(top3, (std::vector<int>{5, 4, 3}));
+
+    //  Check that requesting the top 0 elements returns an empty vector, as there are no elements to select.
+    CHECK(top_k(items, 0).empty());
+    CHECK_EQ(top_k(items, items.size() + 1),
+         (std::vector<int>{5, 4, 3, 1, 1}));
 }
 
 
@@ -217,6 +229,27 @@ TEST(lru_capacity_one) {
     LruCache<std::string, int> c(1);
     c.put("a", 1);
     CHECK(c.contains("a"));
+
+    // Update the value for the existing key "a"
+    c.put("a", 10);
+    CHECK_EQ(c.size(), std::size_t{1});
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
+    CHECK_EQ(c.stats().hits, std::size_t{0});
+    CHECK_EQ(c.stats().misses, std::size_t{0});
+
+    // Retrieve the value for key "a"
+    const auto* value = c.get("a");
+    REQUIRE(value != nullptr);
+    CHECK_EQ(*value, 10);
+    CHECK_EQ(c.stats().hits, std::size_t{1});
+
+
+    // Attempt to get a missing key
+    CHECK(c.get("missing") == nullptr);
+    CHECK_EQ(c.stats().misses, std::size_t{1});
+
+
+    // Insert a new key "b" which should evict "a" due to capacity 1
     c.put("b", 2);
     CHECK(!c.contains("a"));
     CHECK(c.contains("b"));
@@ -371,7 +404,7 @@ TEST(index_word_count) {
     SkillIndex index;
 
     // Initially, the index should have zero unique words
-    CHECK_EQ(index.word_count(), 0);
+    CHECK_EQ(index.word_count(), std::size_t{0});
 
     // Add documents with fruit keywords
     index.add(1, "apple apple orange banana");
@@ -379,7 +412,7 @@ TEST(index_word_count) {
     index.add(3, "apple banana");
 
     // The index should now have 3 unique words: apple, orange, banana
-    CHECK_EQ(index.word_count(), 3);
+    CHECK_EQ(index.word_count(), std::size_t{3});
 
 
     // Check the postings list for the word "apple"
