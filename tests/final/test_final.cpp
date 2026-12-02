@@ -214,6 +214,32 @@ TEST(heap_topk) {
          (std::vector<int>{5, 4, 3, 1, 1}));
 }
 
+// TEST (1.1) cases for min_heap when empty
+TEST(heap_topk_empty) {
+    MinHeap<int> heap;
+
+    bool top_empty = false;
+
+    //attempt to get the top element from an empty heap should throw an exception
+    try {
+        heap.top();
+    } catch (const std::out_of_range&) {
+        top_empty = true;
+    }
+    CHECK(top_empty);
+
+    bool pop_empty = false;
+
+
+    //attempt to pop the top element from an empty heap should throw an exception
+    try {
+        heap.pop();
+    } catch (const std::out_of_range&) {
+        pop_empty = true;
+    }
+    CHECK(pop_empty);
+}
+
 
 // TEST (2) cases for lru_cache with capacity 0 and 1
 TEST(lru_zero_capacity) {
@@ -303,13 +329,34 @@ TEST(bst_clear) {
 // TEST (6) cases for bst remove method with one child
 TEST(bst_remove_one_child) {
     MemoryIndex t;
+
+    // Fill the tree with nodes, including a node with one child (70 has child 60)
     for (std::uint64_t id : {50, 30, 70, 60}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     REQUIRE(t.remove(70));  // Node with one child (60)
     std::vector<std::uint64_t> ids;
-    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });
+
+    // Traverse the tree in-order to verify the structure after removal
+    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });       // Collect IDs in ascending order
     CHECK_EQ(ids, (std::vector<std::uint64_t>{30, 50, 60}));
     CHECK(t.find(70) == nullptr);
     CHECK_EQ(t.size(), std::size_t{3});
+
+    CHECK(!t.insert(MemoryRecord{50, "replacement"}));  // Duplicate key should not be inserted
+    CHECK_EQ(t.size(), std::size_t{3});  // Size should remain unchanged after attempting to insert duplicate key
+
+    const MemoryRecord* rec = t.find(50);
+    REQUIRE(rec != nullptr);
+    CHECK_EQ(rec->text, std::string("m50"));
+    
+    // Remove the node with one child (60) and verify the tree structure and size afterwards
+    REQUIRE(t.remove(60));  // Remove the remaining child of the previously removed node (70)
+    CHECK(t.find(60) == nullptr);
+    CHECK_EQ(t.size(), std::size_t{2});
+
+    REQUIRE(t.remove(50));  // Remove the root node
+    CHECK(t.find(50) == nullptr);
+    CHECK_EQ(t.size(), std::size_t{1});
+    CHECK(t.find(30) != nullptr); // Node 30 should still exist
 }
 
 // TEST (7)  
@@ -419,4 +466,63 @@ TEST(index_word_count) {
     const auto* apple = index.postings("apple");
     REQUIRE(apple != nullptr);
     CHECK_EQ(*apple, (std::vector<std::size_t>{1, 3}));
+}
+
+//TEST (13) context selection with protected items and token limit
+TEST(ctx_protected) {
+
+    // Define a set of context items with roles, token counts, and protection flags
+    const std::vector<ContextItem> context_items = {
+        {Role::System, 10, false}, {Role::Tool, 10, true}, {Role::Assistant, 10, false}
+    };
+
+    const ContextPlan plan = select_context(context_items, 15, 0);      // Select context with a limit of 15 and starting index 0
+
+    // Check the selected context plan
+    CHECK_EQ(plan.keep, (std::vector<std::size_t>{0, 1}));
+    CHECK_EQ(plan.total_tokens, std::size_t{20});
+    CHECK(plan.over_budget);
+}
+
+//TEST (14) individual decisions and nested policy chain
+TEST(pol_individual_decisions_and_nested_chain) {
+    using Kind = Decision::Kind;
+
+    // Define some command requests to be evaluated against different policies
+    // Each command request consists of a command, its arguments, and an optional working directory
+    const CommandRequest git{"git", {"status"}, ""};
+    const CommandRequest echo{"echo", {"hello"}, ""};
+    const CommandRequest blocked{"echo", {"blocked"}, ""};
+
+    // Define the expected decisions for each command request under the allowlist policy
+    AllowlistPolicy allowlist({"git"});
+    CHECK(allowlist.evaluate(git).kind == Kind::Allow);
+    const Decision expected_denial = allowlist.evaluate(echo);
+    CHECK(expected_denial.kind == Kind::Deny);
+
+    ArgumentPatternPolicy patterns({"", "blocked"});        // Define an argument pattern policy that allows any command except those with the argument "blocked"
+    CHECK(patterns.evaluate(echo).kind == Kind::Allow);
+    CHECK(patterns.evaluate(blocked).kind == Kind::Deny);
+
+    // Define a confirmation policy that asks for confirmation on certain commands
+    // In this case, it will ask for confirmation on the "git" command
+    ConfirmPolicy confirm({"git"});
+    CHECK(confirm.evaluate(git).kind == Kind::Ask);
+    CHECK(confirm.evaluate(echo).kind == Kind::Allow);
+
+    // Define a nested policy chain where the inner chain contains an allowlist policy and the outer chain wraps the inner chain
+    // This allows us to test how decisions propagate through nested chains and ensure that the outer chain correctly enforces the inner chain's rules
+    auto inner = std::make_unique<PolicyChain>();
+    REQUIRE(inner->add(std::make_unique<AllowlistPolicy>(
+        std::vector<std::string>{"git"})));
+
+    PolicyChain outer;
+    REQUIRE(outer.add(std::move(inner)));
+
+    // Evaluate the outer policy chain with a command that is not allowed by the inner allowlist policy
+    // The expected result is that the outer chain will deny the command, reflecting the inner chain's decision
+    const Decision actual_denial = outer.evaluate(echo);
+    CHECK(actual_denial.kind == Kind::Deny);
+    CHECK_EQ(actual_denial.policy, expected_denial.policy);
+    CHECK_EQ(actual_denial.reason, expected_denial.reason);
 }
