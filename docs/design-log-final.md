@@ -1,8 +1,8 @@
 # Final Project Design Log
 **Author:** <Hector Perez> · **P2 code used:** <my own> · **P3 code used:** <my own>
-**Tools used:** <While completing this projects I used tools such as VS Code to complete and edit the project, as well as 
+**Tools used:** While completing this projects I used tools such as VS Code to complete and edit the project, as well as 
 for formatting for ease of understanding the code. Furthermore, ChatGPT/Codex was utilized to explain certain C++ concepts
-along with formatting along with assisting me with understanding code and potential errors.>
+along with formatting along with assisting me with understanding code and potential errors. Furthermore, Codex was used for compiler debugging and assiting me in drafting the design log.
 
 
 
@@ -39,6 +39,7 @@ along with formatting along with assisting me with understanding code and potent
 ## 5. Inverted index vs. linear scan
 
 | documents | index (ms/query) | linear (ms/query) |
+|---|---|---|
 | 100 | 0.101144 | 0.650524 |
 | 1,000 | 0.299125 | 6.48065 |
 | 5,000 | 1.2703 | 32.5801 |

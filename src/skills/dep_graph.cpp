@@ -4,6 +4,7 @@
 #include <algorithm>        // for std::find
 #include <functional>       // for std::function
 #include <unordered_set>    // for std::unordered_set
+#include <utility>          // for std::pair
 
 bool DepGraph::add_node(const std::string& name) {
 
