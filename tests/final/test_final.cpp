@@ -526,3 +526,44 @@ TEST(pol_individual_decisions_and_nested_chain) {
     CHECK_EQ(actual_denial.policy, expected_denial.policy);
     CHECK_EQ(actual_denial.reason, expected_denial.reason);
 }
+
+// Test the behavior of the dependency graph when encountering chains, cycles, and missing nodes
+TEST(graph_chain_and_dfs_errors) {
+    DepGraph chain;
+
+
+    // Add nodes and edges to form a simple chain: a -> b -> c
+    REQUIRE(chain.add_node("a"));
+    REQUIRE(chain.add_node("b"));
+    REQUIRE(chain.add_node("c"));
+    REQUIRE(chain.add_edge("a", "b"));
+    REQUIRE(chain.add_edge("b", "c"));
+
+    std::vector<std::string> order;     // This will hold the topological order of nodes starting from "a" if no cycles or missing nodes are encountered
+    std::string error;// This will hold any error message encountered during the topological ordering, such as cycles or missing nodes
+
+    REQUIRE(chain.order_from("a", &order, &error));
+    CHECK_EQ(order, (std::vector<std::string>{"c", "b", "a"}));
+
+    REQUIRE(chain.add_edge("c", "a"));
+    CHECK(!chain.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string{"cycle: a -> b -> c -> a"});
+
+
+    // Test a self-loop scenario where a node depends on itself, which should be detected as a cycle
+    DepGraph self_loop;
+    REQUIRE(self_loop.add_node("a"));
+    REQUIRE(self_loop.add_edge("a", "a"));
+    CHECK(!self_loop.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string{"cycle: a -> a"});
+
+
+    // Test a scenario where a required node is missing from the graph, which should be reported as an error
+    DepGraph missing;
+    REQUIRE(missing.add_node("a"));
+    REQUIRE(missing.add_node("b"));
+    REQUIRE(missing.add_edge("a", "b"));
+    REQUIRE(missing.add_edge("b", "gone"));
+    CHECK(!missing.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string{"missing: gone (required by b)"});
+}
