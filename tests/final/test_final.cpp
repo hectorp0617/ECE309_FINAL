@@ -50,6 +50,10 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <algorithm>
+#include <random>
+#include <chrono>
+#include <iostream>
 
 // =========================================================================
 // Memory — 4 examples
@@ -567,3 +571,146 @@ TEST(graph_chain_and_dfs_errors) {
     CHECK(!missing.order_from("a", &order, &error));
     CHECK_EQ(error, std::string{"missing: gone (required by b)"});
 }
+
+// Test the performance comparison between the top_k function and a full sort operation on a large random dataset
+TEST(heap_topk_vs_sort) {
+
+
+    // Measure the performance of top_k versus full sort using a large random dataset
+    using Clock = std::chrono::steady_clock;
+    using Microseconds = std::chrono::duration<double, std::micro>;
+
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> distribution(0, 1000000);
+    std::vector<int> items(100000);
+
+    // Fill the items vector with random values from the distribution
+    for (int& value : items) {
+        value = distribution(rng);
+    }
+
+    auto sorted = items;
+    constexpr std::size_t k = 10;
+
+    const auto heap_start = Clock::now();
+    const auto best = top_k(items, k);
+    const auto heap_end = Clock::now();
+
+    const auto sort_start = Clock::now();
+    // Sort the entire copy in descending order using std::sort
+    std::sort(sorted.begin(), sorted.end(), std::greater<int>());
+    const auto sort_end = Clock::now();
+
+    sorted.resize(k);
+    CHECK_EQ(best, sorted);
+
+    // Print the measured execution times for top_k and full sort in microseconds
+    std::cout << "top_k: " << Microseconds(heap_end - heap_start).count()
+              << " us\n";
+    std::cout << "full sort: " << Microseconds(sort_end - sort_start).count()
+              << " us\n";
+}
+
+//Test ordered versus unordered insertion in a binary search tree to observe the impact on tree height
+TEST(bst_height_test) {
+
+
+    std::vector<std::uint64_t> ids;
+
+    // Generate a sequence of IDs from 1 to 1000 to test ordered versus shuffled insertion into the BST
+    for (std::uint64_t id = 1; id <= 1000; ++id) {
+        ids.push_back(id);
+    }
+
+    MemoryIndex ordered;
+
+    // Insert the IDs into the ordered MemoryIndex in ascending order to simulate ordered insertion into the BST
+    for (const auto id : ids) {
+        REQUIRE(ordered.insert(MemoryRecord{id, ""}));
+    }
+
+    std::mt19937 rng(42);       // Initialize the random number generator with a fixed seed for reproducibility
+    std::shuffle(ids.begin(), ids.end(), rng);// Shuffle the IDs to simulate unordered insertion into the BST
+
+
+    // Insert the shuffled IDs into a new MemoryIndex to simulate unordered insertion into the BST
+    MemoryIndex shuffled;
+    for (const auto id : ids) {
+        REQUIRE(shuffled.insert(MemoryRecord{id, ""}));
+    }
+
+
+
+
+    // Print the heights of the ordered and shuffled BSTs to observe the difference in tree balance due to insertion order
+    std::cout << "Ordered BST height: " << ordered.height() << '\n';
+    std::cout << "Shuffled BST height: " << shuffled.height() << '\n';
+
+
+    // Check that the ordered BST has the maximum possible height and the shuffled BST is shorter due to better balance.
+    CHECK_EQ(ordered.height(), std::size_t{1000});
+    CHECK(shuffled.height() < ordered.height());
+}
+
+// Benchmark the performance of indexed search versus linear search for different numbers of documents
+TEST(index_search_vs_linear) {
+    using Clock = std::chrono::steady_clock;
+    using Microseconds = std::chrono::duration<double, std::micro>;
+
+    constexpr std::size_t k = 10;
+    constexpr int repeats = 100;
+    const std::string query = "apple banana";
+
+    for (std::size_t n : {100, 1000, 5000}) {
+        std::vector<std::string> docs;
+        SkillIndex index;
+
+        for (std::size_t id = 0; id < n; ++id) {
+            // append a document to docs, then index docs.back() under id
+                
+            if (id % 10 == 0) {
+                docs.push_back("apple banana");
+            } else if (id % 10 == 1) {
+                docs.push_back("apple orange");
+            } else {
+                docs.push_back("grape pear");
+            }
+            index.add(id, docs.back());     // Add the document to the index under the given id
+        }
+
+        std::vector<std::size_t> indexed;
+        const auto indexed_start = Clock::now();        // Record the start time for the indexed search benchmark
+        for (int run = 0; run < repeats; ++run) {
+            // Assign index.search(query, k) to indexed.
+            indexed = index.search(query, k);
+        }
+        const auto indexed_end = Clock::now();          // Record the end time for the indexed search benchmark
+
+        std::vector<std::size_t> linear;
+        const auto linear_start = Clock::now();         // Record the start time for the linear search benchmark
+
+        // Perform the linear search benchmark for the specified number of repeats.
+        for (int run = 0; run < repeats; ++run) {
+            
+            // Assign linear_search(docs, query, k) to linear.
+            linear = linear_search(docs, query, k);
+        }
+        const auto linear_end = Clock::now();           // Record the end time for the linear search benchmark
+
+        CHECK_EQ(indexed, linear);
+
+        // convert each elapsed time to microseconds and divide by repeats
+        const double indexed_avg = std::chrono::duration_cast<Microseconds>(indexed_end - indexed_start).count() / repeats;
+        const double linear_avg = std::chrono::duration_cast<Microseconds>(linear_end - linear_start).count() / repeats;
+
+
+
+        // print n and both averages
+        std::cout << "n = " << n << ", indexed: " << indexed_avg << " us/query, linear: " << linear_avg << " us/query\n";
+    }
+}
+
+
+
+
+
